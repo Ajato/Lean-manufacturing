@@ -1,0 +1,74 @@
+<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Найди потери — яркая игра</title>
+<style>
+:root{--navy:#28234f;--pink:#e83e8c;--bg:#f4f2ff;--white:#fff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 10% 10%,#ffe4f1,transparent 28%),radial-gradient(circle at 90% 20%,#d9f8f3,transparent 30%),#f4f2ff;font-family:Arial,sans-serif;color:#24233b}
+header{padding:28px 16px 30px;text-align:center;color:white;background:linear-gradient(115deg,#46358f,#8b45b6 48%,#e83e8c);box-shadow:0 8px 25px #48358f35}
+h1{font-size:clamp(27px,5vw,42px);margin:0 0 8px}header p{margin:0;font-size:15px}
+main{max-width:1000px;margin:22px auto;padding:0 14px}.panel{background:#ffffffed;border:1px solid #ffffff;border-radius:20px;padding:20px;margin-bottom:17px;box-shadow:0 8px 28px #352c6b12}
+h2{color:#40347e;margin:0 0 14px}.categories{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.cat{border-radius:14px;padding:13px;color:white;min-height:100px;box-shadow:0 4px 12px #28234f14}.cat b{display:block;font-size:16px;margin:5px 0}.cat span{font-size:13px;line-height:1.35}
+.controls{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+button{border:0;border-radius:12px;padding:12px 17px;background:linear-gradient(110deg,#51409a,#e83e8c);color:white;font-weight:700;cursor:pointer;box-shadow:0 4px 10px #513d9430}
+button.alt{background:#ece9fb;color:#43377d;box-shadow:none}button:disabled{opacity:.4;cursor:not-allowed}
+.progress{height:10px;background:#eceaf5;border-radius:20px;overflow:hidden;margin:15px 0}.bar{height:100%;background:linear-gradient(90deg,#20b7a8,#6a5bd0,#e83e8c);width:0;transition:width .25s}
+.gamecard{border-radius:18px;padding:22px;background:linear-gradient(135deg,#fff,#f7f3ff);border:2px solid #e7e1fa;margin:14px 0}
+.num{font-size:12px;letter-spacing:.1em;font-weight:800;color:#786aa7}.scenario{font-size:19px;line-height:1.5;margin:14px 0 20px}
+select{width:100%;padding:14px;border:2px solid #dcd5f2;border-radius:12px;background:white;font-size:16px;color:#2d2856;margin-top:8px}
+.feedback{font-weight:bold;min-height:28px;margin-top:13px}.good{color:#11845b}.bad{color:#c02662}.muted{color:#77718e;font-size:13px}
+.timer{font-size:18px;font-weight:800;color:#d94b91;background:#fff0f7;border-radius:10px;padding:8px 12px}.timer.expired{color:#c02662;background:#ffe1e8}.score{font-size:22px;font-weight:800;color:#40347e}.hidden{display:none}.answers p{border-bottom:1px solid #eee;padding:7px 0;line-height:1.4}
+@media(max-width:520px){.panel{padding:15px}.scenario{font-size:17px}button{flex:1}}
+</style></head><body>
+<header><h1>🎯 Игра «Найди потери»</h1><p>Бережливое производство • 7 видов потерь • 28 игровых ситуаций</p></header>
+<main>
+<section class="panel"><h2>🌈 Семь видов потерь</h2><div class="categories" id="categories"></div><p class="muted">Запомните категории, а затем распределите по ним игровые ситуации.</p></section>
+<section class="panel" id="game"><div class="controls"><div><b id="counter">Карточка 1 из 28</b><div class="muted" id="answered">Проверено: 0</div><div class="timer" id="questionTimer">⌛ На вопрос: 00:20</div></div><button class="alt" id="restart">↻ Начать заново</button></div>
+<div class="progress"><div class="bar" id="bar"></div></div>
+<div class="gamecard"><div class="num" id="cardNum">СИТУАЦИЯ 1</div><div class="scenario" id="scenario"></div>
+<label><b>Выберите вид потерь:</b></label><select id="answer"><option value="">— Выберите категорию —</option><option value="Лишние движения">Лишние движения</option><option value="Избыточная обработка">Избыточная обработка</option><option value="Ненужная транспортировка">Ненужная транспортировка</option><option value="Переделка / брак">Переделка / брак</option><option value="Ожидание">Ожидание</option><option value="Излишние запасы">Излишние запасы</option><option value="Перепроизводство">Перепроизводство</option></select>
+<div class="feedback" id="feedback"></div><div class="muted" id="origin"></div></div>
+<div class="controls"><button class="alt" id="prev">← Назад</button><button id="check">Проверить ответ ✓</button><button id="next">Далее →</button></div></section>
+<section class="panel"><div class="score" id="score">⭐ Результат: 0 из 28</div><p class="muted" id="summary">Проверяйте ответы — здесь появится итоговый результат.</p></section>
+</main>
+<script>
+const cards=[{"id": 1, "text": "Студент совершает много перемещений в поиске нужного кабинета, чтобы подать запрос на выдачу справки или документа.", "category": "Лишние движения", "origin": "Из материалов задания", "color": 0}, {"id": 2, "text": "Сотрудник деканата ходит между разными корпусами, чтобы собрать подписи на документах.", "category": "Лишние движения", "origin": "Из материалов задания", "color": 0}, {"id": 3, "text": "Чтобы взять нужные документы, сотрудник каждый раз встаёт и идёт к шкафу, обходя стол.", "category": "Лишние движения", "origin": "Из материалов задания", "color": 0}, {"id": 4, "text": "Рабочее место организовано неудобно: сотруднику приходится постоянно переходить в другое помещение к принтеру.", "category": "Лишние движения", "origin": "Из материалов задания", "color": 0}, {"id": 5, "text": "Информация о посещающих студентах и занятых комнатах дублируется в локальных файлах и в информационной системе.", "category": "Избыточная обработка", "origin": "Из материалов задания", "color": 1}, {"id": 6, "text": "Одни и те же данные одновременно вводят в несколько информационных систем, например в 1С и СКУД.", "category": "Избыточная обработка", "origin": "Из материалов задания", "color": 1}, {"id": 7, "text": "Документ сначала подписывают на бумаге, а затем то же распоряжение дополнительно переводят в электронный вид.", "category": "Избыточная обработка", "origin": "Из материалов задания", "color": 1}, {"id": 8, "text": "Для отчётности сотрудник заполняет сразу несколько похожих форм и таблиц с одинаковыми сведениями.", "category": "Избыточная обработка", "origin": "Из материалов задания", "color": 1}, {"id": 9, "text": "Преподаватели собирают и переносят учебные материалы перед каждым занятием.", "category": "Ненужная транспортировка", "origin": "Из материалов задания", "color": 2}, {"id": 10, "text": "Оборудование приходится переносить из одной аудитории в другую для проведения занятий.", "category": "Ненужная транспортировка", "origin": "Из материалов задания", "color": 2}, {"id": 11, "text": "Документы вручную передают между кабинетами, хотя можно использовать электронный обмен.", "category": "Ненужная транспортировка", "origin": "Из материалов задания", "color": 2}, {"id": 12, "text": "Отчёты распечатывают и носят на подпись, хотя в организации есть электронный документооборот.", "category": "Ненужная транспортировка", "origin": "Из материалов задания", "color": 2}, {"id": 13, "text": "При заселении студент предоставляет неполный комплект документов, поэтому оформление приходится повторять.", "category": "Переделка / брак", "origin": "Из материалов задания", "color": 3}, {"id": 14, "text": "При вводе данных в информационную систему ошибочно указаны паспортные данные, СНИЛС или ОМС.", "category": "Переделка / брак", "origin": "Из материалов задания", "color": 3}, {"id": 15, "text": "Спортивную форму закупили неправильного размера или с ошибкой в логотипе; поставку возвращают и заказывают заново.", "category": "Переделка / брак", "origin": "Из материалов задания", "color": 3}, {"id": 16, "text": "В опубликованном расписании обнаружена ошибка, поэтому его приходится исправлять и размещать повторно.", "category": "Переделка / брак", "origin": "Из материалов задания", "color": 3}, {"id": 17, "text": "Оператор наблюдает за станком и ждёт, пока тот закончит обработку по заданной программе.", "category": "Ожидание", "origin": "Из материалов задания", "color": 4}, {"id": 18, "text": "Студенты сидят у аудитории и ждут преподавателя, который ушёл за ключом.", "category": "Ожидание", "origin": "Из материалов задания", "color": 4}, {"id": 19, "text": "Сотрудник не может начать оформление, потому что ждёт подтверждения руководителя.", "category": "Ожидание", "origin": "Дополнительный пример", "color": 4}, {"id": 20, "text": "Работа остановилась, потому что нужные материалы ещё не доставили на рабочее место.", "category": "Ожидание", "origin": "Дополнительный пример", "color": 4}, {"id": 21, "text": "Между этапами производства накапливается большое количество заготовок.", "category": "Излишние запасы", "origin": "Из материалов задания", "color": 5}, {"id": 22, "text": "На складе хранятся реактивы и препараты, которые долгое время не используются.", "category": "Излишние запасы", "origin": "Из материалов задания", "color": 5}, {"id": 23, "text": "Организация закупила расходные материалы на длительный срок, хотя текущая потребность значительно меньше.", "category": "Излишние запасы", "origin": "Дополнительный пример", "color": 5}, {"id": 24, "text": "В архиве накопились неиспользуемые бланки старого образца, которые продолжают занимать место.", "category": "Излишние запасы", "origin": "Дополнительный пример", "color": 5}, {"id": 25, "text": "В логистической компании контейнер под контракт уже забронировали и внесли предоплату, хотя контракт ещё не подписан.", "category": "Перепроизводство", "origin": "Из материалов задания", "color": 6}, {"id": 26, "text": "Учебные пособия распечатывают с большим запасом, а затем часть тиража не используется в обучении.", "category": "Перепроизводство", "origin": "Из материалов задания", "color": 6}, {"id": 27, "text": "Отдел заранее готовит большое количество копий документов, хотя известно, что потребуется только небольшая часть.", "category": "Перепроизводство", "origin": "Дополнительный пример", "color": 6}, {"id": 28, "text": "Производство выпускает партию продукции до получения заказа, и часть изделий остаётся невостребованной.", "category": "Перепроизводство", "origin": "Дополнительный пример", "color": 6}];
+function shuffleCards(){for(let j=cards.length-1;j>0;j--){const k=Math.floor(Math.random()*(j+1));[cards[j],cards[k]]=[cards[k],cards[j]];}}
+shuffleCards();
+const cats=[{"name": "Лишние движения", "emoji": "🚶", "desc": "Ненужные перемещения человека в поисках предметов, документов, оборудования или места выполнения работы."}, {"name": "Избыточная обработка", "emoji": "🛠", "desc": "Лишние операции, повторный ввод или оформление информации, дополнительные действия, не создающие ценности."}, {"name": "Ненужная транспортировка", "emoji": "🚚", "desc": "Лишнее перемещение материалов, документов, оборудования или продукции между местами."}, {"name": "Переделка / брак", "emoji": "🔧", "desc": "Ошибки и дефекты, из-за которых работу приходится исправлять, повторять или выполнять заново."}, {"name": "Ожидание", "emoji": "⏳", "desc": "Простой людей или оборудования, пока ждут информацию, материал, решение или завершение предыдущей операции."}, {"name": "Излишние запасы", "emoji": "📦", "desc": "Материалы, документы или готовая продукция в количестве больше необходимого либо хранящиеся без своевременного использования."}, {"name": "Перепроизводство", "emoji": "🖨", "desc": "Выполнение работы или изготовление продукции раньше времени либо в большем количестве, чем требуется."}];
+const colors=["#ef6262","#ed9b20","#0d9f9a","#8260d7","#4389d9","#239b65","#d94b91"];
+let i=0,answers={},checked={},questionTime=20,questionExpired=false;
+const el=id=>document.getElementById(id);
+el("categories").innerHTML=cats.map((c,j)=>`<div class="cat" style="background:${colors[j]}"><span style="font-size:24px">${c.emoji}</span><b>${c.name}</b><span>${c.desc}</span></div>`).join("");
+function score(){let n=Object.keys(checked).length,s=Object.values(checked).filter(Boolean).length;el("score").textContent=`⭐ Результат: ${s} из ${cards.length}`;el("summary").textContent=n===cards.length?`Все задания проверены! Правильных ответов: ${s} из ${cards.length}.`:`Проверено карточек: ${n} из ${cards.length}.`;}
+function updateQuestionTimer(){el("questionTimer").textContent=`⌛ На вопрос: 00:${String(questionTime).padStart(2,"0")}`;el("questionTimer").classList.toggle("expired",questionExpired);}
+function render(){
+ const c=cards[i];
+ el("counter").textContent=`Карточка ${i+1} из ${cards.length}`;
+ el("cardNum").textContent=`СИТУАЦИЯ ${c.id}`;
+ el("scenario").textContent=c.text;
+ el("answer").value=answers[i]||"";
+ el("answer").disabled=checked[i]!==undefined||questionExpired;
+ el("origin").textContent=c.origin;
+ const f=el("feedback");
+ if(checked[i]===undefined){f.textContent="";f.className="feedback";}
+ else{f.textContent=checked[i]?"🎉 Верно! Отличная работа!":"Пока неверно. Правильный ответ: "+c.category;f.className="feedback "+(checked[i]?"good":"bad");}
+ el("answered").textContent=`Проверено: ${Object.keys(checked).length}`;
+ el("bar").style.width=(Object.keys(checked).length/cards.length*100)+"%";
+ el("prev").disabled=i===0;
+ el("next").disabled=false;
+ el("check").disabled=questionExpired||checked[i]!==undefined;
+ el("next").textContent=i===cards.length-1?"К итогам ↓":"Далее →";
+ score();
+}
+el("answer").onchange=e=>answers[i]=e.target.value;
+el("check").onclick=()=>{if(questionExpired||checked[i]!==undefined)return;const v=el("answer").value;if(!v){el("feedback").textContent="Сначала выберите категорию.";return;}answers[i]=v;checked[i]=v===cards[i].category;render();};
+el("prev").onclick=()=>{if(i>0){i--;questionTime=20;questionExpired=false;updateQuestionTimer();render();}};
+el("next").onclick=()=>{if(i<cards.length-1){i++;questionTime=20;questionExpired=false;updateQuestionTimer();render();}else window.scrollTo({top:document.body.scrollHeight,behavior:"smooth"});};
+el("restart").onclick=()=>{i=0;answers={};checked={};questionTime=20;questionExpired=false;shuffleCards();el("questionTimer").classList.remove("expired");updateQuestionTimer();render();};
+render();
+updateQuestionTimer();
+setInterval(()=>{
+ if(questionTime>0&&!questionExpired&&checked[i]===undefined){questionTime--;updateQuestionTimer();}
+ if(questionTime===0&&!questionExpired&&checked[i]===undefined){questionExpired=true;updateQuestionTimer();render();}
+},1000);
+</script></body></html>
